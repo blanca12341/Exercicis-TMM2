@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="ca">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Mecanismes de barres · RA</title>
+
+  <!-- A-Frame dibuixa en 3D, MindAR reconeix les imatges i aframe-extras fa moure els .glb -->
+  <script src="https://aframe.io/releases/1.5.0/aframe.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/mind-ar@1.2.5/dist/mindar-image-aframe.prod.js"></script>
+  <script src="https://cdn.jsdelivr.net/gh/c-frame/aframe-extras@7.4.0/dist/aframe-extras.min.js"></script>
+
+  <script>
+    // Càmera a 1080p. MindAR busca la imatge dins d'un quadrat de mida (costat curt)/2:
+    // a 480p (el que surt per defecte) són 256 px i les línies fines no es distingeixen; a 1080p són 512 px.
+    const obreCamera = navigator.mediaDevices.getUserMedia.bind(navigator.mediaDevices);
+    navigator.mediaDevices.getUserMedia = c => obreCamera({
+      ...c, video: { facingMode: 'environment', ...c.video, width: { ideal: 1920 }, height: { ideal: 1080 } }
+    });
+  </script>
+</head>
+<body>
+  <!-- targets.mind: les 10 fotos de la carpeta "fotos" compilades en ordre (barres_01 … barres_10)
+       amb https://hiukim.github.io/mind-ar-js-doc/tools/compile
+       missTolerance: si la càmera tremola, el model es manté uns quants fotogrames més. -->
+  <a-scene mindar-image="imageTargetSrc: targets.mind; missTolerance: 10"
+           vr-mode-ui="enabled: false" device-orientation-permission-ui="enabled: false">
+
+    <a-camera position="0 0 0" look-controls="enabled: false"></a-camera>
+
+    <!-- Una línia per exercici. targetIndex = posició de la foto al .mind (comença a 0).
+         La mida i la posició ja van dins de cada .glb, perquè el model surti damunt de l'esquema. -->
+    <a-entity mindar-image-target="targetIndex: 0"><a-gltf-model src="EXERCICI1.glb"  animation-mixer></a-gltf-model></a-entity>
+    <a-entity mindar-image-target="targetIndex: 1"><a-gltf-model src="EXERCICI2.glb"  animation-mixer></a-gltf-model></a-entity>
+    <a-entity mindar-image-target="targetIndex: 2"><a-gltf-model src="EXERCICI3.glb"  animation-mixer></a-gltf-model></a-entity>
+    <a-entity mindar-image-target="targetIndex: 3"><a-gltf-model src="EXERCICI4.glb"  animation-mixer></a-gltf-model></a-entity>
+    <a-entity mindar-image-target="targetIndex: 4"><a-gltf-model src="EXERCICI5.glb"  animation-mixer></a-gltf-model></a-entity>
+    <a-entity mindar-image-target="targetIndex: 5"><a-gltf-model src="EXERCICI6.glb"  animation-mixer></a-gltf-model></a-entity>
+    <a-entity mindar-image-target="targetIndex: 6"><a-gltf-model src="EXERCICI7.glb"  animation-mixer></a-gltf-model></a-entity>
+    <a-entity mindar-image-target="targetIndex: 7"><a-gltf-model src="EXERCICI8.glb"  animation-mixer></a-gltf-model></a-entity>
+    <a-entity mindar-image-target="targetIndex: 8"><a-gltf-model src="EXERCICI9.glb"  animation-mixer></a-gltf-model></a-entity>
+    <a-entity mindar-image-target="targetIndex: 9"><a-gltf-model src="EXERCICI10.glb" animation-mixer></a-gltf-model></a-entity>
+  </a-scene>
+</body>
+</html>
