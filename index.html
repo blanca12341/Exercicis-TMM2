@@ -8,22 +8,53 @@
   <!-- A-Frame dibuixa en 3D, MindAR reconeix les imatges i aframe-extras fa moure els .glb -->
   <script src="https://aframe.io/releases/1.5.0/aframe.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/mind-ar@1.2.5/dist/mindar-image-aframe.prod.js"></script>
-  <script src="https://cdn.jsdelivr.net/gh/c-frame/aframe-extras@7.4.0/dist/aframe-extras.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/aframe-extras@7.4.0/dist/aframe-extras.min.js"></script>
 
   <script>
-    // Càmera a 1080p. MindAR busca la imatge dins d'un quadrat de mida (costat curt)/2:
-    // a 480p (el que surt per defecte) són 256 px i les línies fines no es distingeixen; a 1080p són 512 px.
-    const obreCamera = navigator.mediaDevices.getUserMedia.bind(navigator.mediaDevices);
-    navigator.mediaDevices.getUserMedia = c => obreCamera({
-      ...c, video: { facingMode: 'environment', ...c.video, width: { ideal: 1920 }, height: { ideal: 1080 } }
-    });
+    // Càmera a 1080p: MindAR busca la imatge en un quadrat de (costat curt)/2 píxels,
+    // i a 1080p n'hi ha prou detall per veure les línies fines. Amb ?cam=480 a l'adreça es desactiva.
+    if (!location.search.includes('cam=480')) {
+      const obreCamera = navigator.mediaDevices.getUserMedia.bind(navigator.mediaDevices);
+      navigator.mediaDevices.getUserMedia = c => obreCamera({
+        ...c, video: { facingMode: 'environment', ...c.video, width: { ideal: 1920 }, height: { ideal: 1080 } }
+      });
+    }
   </script>
+
+  <style>
+    body { margin: 0; font-family: system-ui, sans-serif; }
+    /* Portada a pantalla completa, per sobre de la càmera */
+    #inici { position: fixed; inset: 0; z-index: 10; display: flex; flex-direction: column;
+             align-items: center; justify-content: center; gap: 14px; padding: 24px;
+             text-align: center; background: #f4f1ea; color: #222; }
+    #inici h1 { margin: 0; font-size: 1.7rem; }
+    #inici p  { margin: 0; color: #555; }
+    #inici ol { text-align: left; max-width: 22rem; line-height: 1.6; padding-left: 1.2rem; }
+    #inici button { font-size: 1.2rem; padding: 14px 44px; border: 0; border-radius: 999px;
+                    background: #1f6f5c; color: #fff; }
+    /* Missatge petit a dalt: què està passant */
+    #estat { position: fixed; top: 12px; left: 50%; transform: translateX(-50%); z-index: 5;
+             padding: 6px 14px; border-radius: 999px; background: rgba(0,0,0,.65); color: #fff;
+             font-size: .9rem; white-space: nowrap; display: none; }
+  </style>
 </head>
 <body>
-  <!-- targets.mind: les 10 fotos de la carpeta "fotos" compilades en ordre (barres_01 … barres_10)
-       amb https://hiukim.github.io/mind-ar-js-doc/tools/compile
-       missTolerance: si la càmera tremola, el model es manté uns quants fotogrames més. -->
-  <a-scene mindar-image="imageTargetSrc: targets.mind; missTolerance: 10"
+  <!-- Pàgina d'inici: la càmera no s'obre fins que es prem el botó -->
+  <div id="inici">
+    <h1>Mecanismes de barres</h1>
+    <p>Teoria de Màquines i Mecanismes · Realitat augmentada</p>
+    <ol>
+      <li>Obre el PDF de problemes, en paper o en una altra pantalla.</li>
+      <li>Prem <b>Comença</b> i dona permís a la càmera.</li>
+      <li>Enfoca la figura sencera d'un exercici, amb bona llum.</li>
+    </ol>
+    <button id="comenca">Comença</button>
+  </div>
+  <div id="estat"></div>
+
+  <!-- targets.mind: les 10 fotos compilades en ordre (barres_01 … barres_10).
+       autoStart: false → espera el botó. missTolerance: el model aguanta si la mà tremola. -->
+  <a-scene mindar-image="imageTargetSrc: targets.mind; autoStart: false; missTolerance: 10"
            vr-mode-ui="enabled: false" device-orientation-permission-ui="enabled: false">
 
     <a-camera position="0 0 0" look-controls="enabled: false"></a-camera>
@@ -41,5 +72,34 @@
     <a-entity mindar-image-target="targetIndex: 8"><a-gltf-model src="EXERCICI9.glb"  animation-mixer></a-gltf-model></a-entity>
     <a-entity mindar-image-target="targetIndex: 9"><a-gltf-model src="EXERCICI10.glb" animation-mixer></a-gltf-model></a-entity>
   </a-scene>
+
+  <script>
+    const escena = document.querySelector('a-scene');
+    const estat = document.getElementById('estat');
+    const mostra = text => { estat.textContent = text; estat.style.display = 'block'; };
+    const NOMS = ['Abril 2000', 'Octubre 2001', 'Octubre 2002', 'Abril 2003', 'Octubre 2004',
+                  'Octubre 2006', 'Març 2007', 'Abril 2010', 'Abril 2011', 'Abril 2016'];
+    const BUSCA = 'Enfoca la figura d\'un exercici';
+
+    // Botó Comença: amaga la portada i engega càmera + detector (quan l'escena ja estigui a punt)
+    document.getElementById('comenca').onclick = () => {
+      document.getElementById('inici').style.display = 'none';
+      mostra('Carregant…');
+      const engega = () => escena.systems['mindar-image-system'].start();
+      escena.renderStarted ? engega() : escena.addEventListener('renderstart', engega, { once: true });
+    };
+
+    // Missatges: a punt (amb la resolució real de la càmera), errors, i exercici trobat/perdut
+    escena.addEventListener('arReady', () => {
+      const v = document.querySelector('video');
+      mostra(`${BUSCA} · càmera ${v.videoWidth}×${v.videoHeight}`);
+    });
+    escena.addEventListener('arError', () => mostra('No s\'ha pogut obrir la càmera'));
+    window.addEventListener('unhandledrejection', e => mostra('Error: ' + (e.reason?.message || e.reason)));
+    document.querySelectorAll('[mindar-image-target]').forEach((el, i) => {
+      el.addEventListener('targetFound', () => mostra(NOMS[i]));
+      el.addEventListener('targetLost', () => mostra(BUSCA));
+    });
+  </script>
 </body>
 </html>
