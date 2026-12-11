@@ -103,9 +103,7 @@
     <p class="ajuda">Arrossega per girar · pessiga o fes servir la roda per apropar · dos dits per desplaçar</p>
     <div class="barra">
       <input id="temps-barra" type="range" min="0" max="1" step="0.001" value="0">
-      <button id="enrere" aria-label="Pas enrere">⏮&#xFE0E;</button>
       <button id="play" aria-label="Reprodueix o pausa">⏸&#xFE0E;</button>
-      <button id="endavant" aria-label="Pas endavant">⏭&#xFE0E;</button>
       <span id="temps"></span>
       <select id="vel"><option value="0.25">×0,25</option><option value="0.5">×0,5</option><option value="1" selected>×1</option><option value="2">×2</option></select>
     </div>
@@ -114,9 +112,10 @@
   <div id="estat" hidden></div>
   <button id="surt" hidden aria-label="Torna a l'inici">✕</button>
 
-  <!-- RA: targets.mind = les 10 fotos compilades en ordre. autoStart: false → espera el botó. -->
+  <!-- RA: targets.mind = les 10 fotos compilades en ordre. autoStart: false → espera el botó.
+       xr-mode-ui: amaga el botó de pantalla completa / VR que A-Frame posa a baix a la dreta. -->
   <a-scene mindar-image="imageTargetSrc: targets.mind; autoStart: false; missTolerance: 10"
-           vr-mode-ui="enabled: false" device-orientation-permission-ui="enabled: false">
+           xr-mode-ui="enabled: false" device-orientation-permission-ui="enabled: false">
     <a-camera position="0 0 0" look-controls="enabled: false"></a-camera>
     <!-- Una línia per exercici. targetIndex = posició de la foto al .mind (comença a 0) -->
     <a-entity mindar-image-target="targetIndex: 0"><a-gltf-model src="EXERCICI1.glb"  animation-mixer></a-gltf-model></a-entity>
@@ -188,7 +187,7 @@
     const camera = new THREE.PerspectiveCamera(35, 1, 0.01, 100);
     const controls = new OrbitControls(camera, render.domElement);   // 1 dit gira, 2 dits apropen i desplacen
     controls.enableDamping = true;
-    let model, mixer, accio, pausat = false, velocitat = 1;
+    let model, mixer, accio, pausat = false, velocitat = 1, mida = '';
     const rellotge = new THREE.Clock();
 
     window.obreVisor = i => {
@@ -205,8 +204,9 @@
         // Enquadra el model: mira el centre de la seva caixa des de davant
         const caixa = new THREE.Box3().setFromObject(model);
         const centre = caixa.getCenter(new THREE.Vector3()), mida = caixa.getSize(new THREE.Vector3()).length();
+        const aspecte = Math.min(1, lloc.clientWidth / lloc.clientHeight);   // en un mòbil vertical, més lluny
         controls.target.copy(centre);
-        camera.position.set(centre.x, centre.y, centre.z + mida * 1.7);
+        camera.position.set(centre.x, centre.y, centre.z + mida * 1.9 / aspecte);
         camera.near = mida / 100; camera.far = mida * 100; camera.updateProjectionMatrix();
       });
     };
@@ -215,8 +215,6 @@
     // Controls de l'animació
     const posa = t => { if (!accio) return; pausat = true; accio.time = Math.min(Math.max(t, 0), accio.getClip().duration); mixer.update(0); };
     $('play').onclick = () => pausat = !pausat;
-    $('enrere').onclick = () => posa(accio.time - 0.1);          // pas de 0,1 s per analitzar posicions
-    $('endavant').onclick = () => posa(accio.time + 0.1);
     barra.oninput = () => posa(barra.value * accio.getClip().duration);
     $('vel').onchange = () => velocitat = +$('vel').value;
 
@@ -225,8 +223,8 @@
     render.setAnimationLoop(() => {
       if ($('visor').hidden) return;
       const w = lloc.clientWidth, h = lloc.clientHeight;
-      if (render.domElement.clientWidth !== w || render.domElement.clientHeight !== h) {
-        render.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix();
+      if (w + 'x' + h !== mida) {                     // la finestra ha canviat de mida
+        mida = w + 'x' + h; render.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix();
       }
       const dt = rellotge.getDelta();
       if (mixer) {
