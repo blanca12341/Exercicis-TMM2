@@ -3,12 +3,14 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Mecanismes de barres · RA</title>
+  <title>Exercicis de Teoria de Màquines i Mecanismes</title>
 
-  <!-- A-Frame dibuixa en 3D, MindAR reconeix les imatges i aframe-extras fa moure els .glb -->
+  <!-- RA: A-Frame dibuixa en 3D, MindAR reconeix les imatges i aframe-extras fa moure els .glb -->
   <script src="https://aframe.io/releases/1.5.0/aframe.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/mind-ar@1.2.5/dist/mindar-image-aframe.prod.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/aframe-extras@7.4.0/dist/aframe-extras.min.js"></script>
+  <!-- Visor 3D: model-viewer ja porta girar, apropar, desplaçar i control de l'animació -->
+  <script type="module" src="https://cdn.jsdelivr.net/npm/@google/model-viewer@4.1.0/dist/model-viewer.min.js"></script>
 
   <script>
     // Càmera a 1080p: MindAR busca la imatge en un quadrat de (costat curt)/2 píxels,
@@ -22,45 +24,91 @@
   </script>
 
   <style>
-    body { margin: 0; font-family: system-ui, sans-serif; }
-    /* Portada a pantalla completa, per sobre de la càmera */
-    #inici { position: fixed; inset: 0; z-index: 10; display: flex; flex-direction: column;
-             align-items: center; justify-content: center; gap: 14px; padding: 24px;
-             text-align: center; background: #f4f1ea; color: #222; }
-    #inici h1 { margin: 0; font-size: 1.7rem; }
-    #inici p  { margin: 0; color: #555; }
-    #inici ol { text-align: left; max-width: 22rem; line-height: 1.6; padding-left: 1.2rem; }
-    #inici button { font-size: 1.2rem; padding: 14px 44px; border: 0; border-radius: 999px;
-                    background: #1f6f5c; color: #fff; }
-    /* Missatge petit a dalt: què està passant */
-    #estat { position: fixed; top: 12px; left: 50%; transform: translateX(-50%); z-index: 5;
-             padding: 6px 14px; border-radius: 999px; background: rgba(0,0,0,.65); color: #fff;
-             font-size: .9rem; white-space: nowrap; display: none; }
+    [hidden] { display: none !important; }
+    body { margin: 0; font-family: system-ui, sans-serif; color: #222; }
+    button { font: inherit; cursor: pointer; }
+
+    /* Portada: tapa l'escena de RA i es pot desplaçar */
+    #inici { position: fixed; inset: 0; z-index: 10; overflow-y: auto; background: #fff; }
+    .pagina { max-width: 900px; margin: 0 auto; padding: 28px 20px 48px; }
+    h1 { font-size: 1.8rem; margin: 0 0 20px; }
+    h2 { font-size: 1.3rem; margin: 32px 0 14px; padding-top: 20px; border-top: 1px solid #e5e5e5; }
+    .ra { background: #f4f1ea; border-radius: 16px; padding: 18px 22px; }
+    .ra ol { line-height: 1.6; padding-left: 1.2rem; }
+    .principal { padding: 12px 34px; border: 0; border-radius: 999px; background: #1f6f5c; color: #fff; font-size: 1.1rem; }
+
+    /* Targetes dels exercicis: 2 columnes (1 al mòbil) */
+    #llista { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 16px; }
+    .targeta { border: 1px solid #ddd; border-radius: 16px; overflow: hidden; display: flex; flex-direction: column; }
+    .targeta img { width: 100%; aspect-ratio: 4 / 3; object-fit: contain; background: #fff; border-bottom: 1px solid #eee; }
+    .targeta div { padding: 14px 16px 16px; }
+    .targeta small { color: #777; margin-left: 6px; }
+    .secundari { display: block; margin-top: 10px; padding: 9px 20px; border: 1px solid #ccc; border-radius: 10px; background: #fff; }
+
+    /* Visor 3D a pantalla completa, amb fons quadriculat */
+    #visor { position: fixed; inset: 0; z-index: 20; display: flex; flex-direction: column; background-color: #f5f7f9;
+             background-image: linear-gradient(#dfe4ea 1px, transparent 1px), linear-gradient(90deg, #dfe4ea 1px, transparent 1px),
+                               linear-gradient(#eef1f4 1px, transparent 1px), linear-gradient(90deg, #eef1f4 1px, transparent 1px);
+             background-size: 100px 100px, 100px 100px, 20px 20px, 20px 20px; }
+    #visor model-viewer { flex: 1; width: 100%; }
+    #visor h3 { position: absolute; top: 14px; left: 16px; margin: 0; z-index: 1; }
+    #tanca, #surt { position: fixed; top: 10px; right: 12px; z-index: 30; width: 42px; height: 42px;
+                    border: 0; border-radius: 50%; background: rgba(0,0,0,.65); color: #fff; font-size: 1.2rem; }
+    .ajuda { text-align: center; color: #667; font-size: .8rem; margin: 4px 0 8px; }
+    .barra { margin: 0 auto 14px; width: min(720px, calc(100% - 24px)); box-sizing: border-box; padding: 12px;
+             border-radius: 14px; background: #2d2f33; color: #fff; display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+    .barra input { flex-basis: 100%; accent-color: #e53935; }
+    .barra button, .barra select { border: 0; border-radius: 8px; padding: 8px 12px; background: #45484e; color: #fff; }
+    #play { background: #0b78b5; }
+    #temps { flex: 1; font-variant-numeric: tabular-nums; }
+
+    /* Missatge petit a dalt durant la RA */
+    #estat { position: fixed; top: 12px; left: 50%; transform: translateX(-50%); z-index: 5; padding: 6px 14px;
+             border-radius: 999px; background: rgba(0,0,0,.65); color: #fff; font-size: .9rem; white-space: nowrap; }
   </style>
 </head>
 <body>
-  <!-- Pàgina d'inici: la càmera no s'obre fins que es prem el botó -->
-  <div id="inici">
-    <h1>Mecanismes de barres</h1>
-    <p>Teoria de Màquines i Mecanismes · Realitat augmentada</p>
-    <ol>
-      <li>Obre el PDF de problemes, en paper o en una altra pantalla.</li>
-      <li>Prem <b>Comença</b> i dona permís a la càmera.</li>
-      <li>Enfoca la figura sencera d'un exercici, amb bona llum.</li>
-    </ol>
-    <button id="comenca">Comença</button>
-  </div>
-  <div id="estat"></div>
+  <!-- PORTADA -->
+  <div id="inici"><div class="pagina">
+    <h1>Exercicis de Teoria de Màquines i Mecanismes</h1>
+    <section class="ra">
+      <b>Realitat augmentada</b>
+      <ol>
+        <li>Obre el PDF de problemes, en paper o en una altra pantalla.</li>
+        <li>Prem <b>Comença</b> i dona permís a la càmera.</li>
+        <li>Enfoca la figura sencera d'un exercici, amb bona llum: el mecanisme apareixerà a sobre.</li>
+      </ol>
+      <button id="comenca" class="principal">Comença</button>
+    </section>
+    <h2>Exercicis</h2>
+    <div id="llista"></div>   <!-- les targetes es creen amb el bucle de més avall -->
+  </div></div>
 
-  <!-- targets.mind: les 10 fotos compilades en ordre (barres_01 … barres_10).
-       autoStart: false → espera el botó. missTolerance: el model aguanta si la mà tremola. -->
+  <!-- VISOR 3D d'un exercici -->
+  <div id="visor" hidden>
+    <h3 id="titol"></h3>
+    <button id="tanca" aria-label="Tanca">✕</button>
+    <model-viewer id="mv" camera-controls touch-action="none" autoplay interaction-prompt="none"
+                  camera-orbit="0deg 90deg auto"></model-viewer>
+    <p class="ajuda">Arrossega per girar · pessiga o fes servir la roda per apropar · dos dits per desplaçar</p>
+    <div class="barra">
+      <input id="temps-barra" type="range" min="0" max="1" step="0.001" value="0">
+      <button id="enrere" aria-label="Pas enrere">⏮&#xFE0E;</button>
+      <button id="play" aria-label="Reprodueix o pausa">⏸&#xFE0E;</button>
+      <button id="endavant" aria-label="Pas endavant">⏭&#xFE0E;</button>
+      <span id="temps"></span>
+      <select id="vel"><option value="0.25">×0,25</option><option value="0.5">×0,5</option><option value="1" selected>×1</option><option value="2">×2</option></select>
+    </div>
+  </div>
+
+  <div id="estat" hidden></div>
+  <button id="surt" hidden aria-label="Torna a l'inici">✕</button>
+
+  <!-- RA: targets.mind = les 10 fotos compilades en ordre. autoStart: false → espera el botó. -->
   <a-scene mindar-image="imageTargetSrc: targets.mind; autoStart: false; missTolerance: 10"
            vr-mode-ui="enabled: false" device-orientation-permission-ui="enabled: false">
-
     <a-camera position="0 0 0" look-controls="enabled: false"></a-camera>
-
-    <!-- Una línia per exercici. targetIndex = posició de la foto al .mind (comença a 0).
-         La mida i la posició ja van dins de cada .glb, perquè el model surti damunt de l'esquema. -->
+    <!-- Una línia per exercici. targetIndex = posició de la foto al .mind (comença a 0) -->
     <a-entity mindar-image-target="targetIndex: 0"><a-gltf-model src="EXERCICI1.glb"  animation-mixer></a-gltf-model></a-entity>
     <a-entity mindar-image-target="targetIndex: 1"><a-gltf-model src="EXERCICI2.glb"  animation-mixer></a-gltf-model></a-entity>
     <a-entity mindar-image-target="targetIndex: 2"><a-gltf-model src="EXERCICI3.glb"  animation-mixer></a-gltf-model></a-entity>
@@ -74,22 +122,56 @@
   </a-scene>
 
   <script>
-    const escena = document.querySelector('a-scene');
-    const estat = document.getElementById('estat');
-    const mostra = text => { estat.textContent = text; estat.style.display = 'block'; };
+    const $ = id => document.getElementById(id);
     const NOMS = ['Abril 2000', 'Octubre 2001', 'Octubre 2002', 'Abril 2003', 'Octubre 2004',
                   'Octubre 2006', 'Març 2007', 'Abril 2010', 'Abril 2011', 'Abril 2016'];
-    const BUSCA = 'Enfoca la figura d\'un exercici';
 
-    // Botó Comença: amaga la portada i engega càmera + detector (quan l'escena ja estigui a punt)
-    document.getElementById('comenca').onclick = () => {
-      document.getElementById('inici').style.display = 'none';
+    // ---- Targetes: una per exercici (foto + botó "Veure en 3D")
+    NOMS.forEach((nom, i) => $('llista').insertAdjacentHTML('beforeend', `
+      <div class="targeta">
+        <img src="barres_${String(i + 1).padStart(2, '0')}.jpg" alt="Figura de l'exercici ${i + 1}" loading="lazy">
+        <div><b>Exercici ${i + 1}</b><small>${nom}</small>
+          <button class="secundari" onclick="obreVisor(${i})">Veure en 3D</button></div>
+      </div>`));
+
+    // ---- Visor 3D: obre el .glb de l'exercici i controla l'animació
+    const mv = $('mv'), barra = $('temps-barra');
+    const coma = t => t.toFixed(2).replace('.', ',');
+    function obreVisor(i) {
+      $('titol').textContent = `Exercici ${i + 1} · ${NOMS[i]}`;
+      mv.src = `EXERCICI${i + 1}.glb`;
+      $('visor').hidden = false;
+    }
+    mv.addEventListener('load', () => { mv.timeScale = +$('vel').value; mv.play(); });
+    $('tanca').onclick = () => { mv.pause(); $('visor').hidden = true; };
+    $('play').onclick = () => mv.paused ? mv.play() : mv.pause();
+    const pas = dt => { mv.pause(); mv.currentTime = Math.min(Math.max(mv.currentTime + dt, 0), mv.duration); };
+    $('enrere').onclick = () => pas(-0.1);           // pas de 0,1 s per analitzar posicions
+    $('endavant').onclick = () => pas(0.1);
+    barra.oninput = () => { mv.pause(); mv.currentTime = barra.value * mv.duration; };
+    $('vel').onchange = () => mv.timeScale = +$('vel').value;
+    (function actualitza() {                          // barra, temps i botó al dia, a cada fotograma
+      if (!$('visor').hidden && mv.duration) {
+        barra.value = mv.currentTime / mv.duration;
+        $('temps').textContent = `t = ${coma(mv.currentTime)} s / ${coma(mv.duration)} s`;
+        $('play').textContent = mv.paused ? '▶︎' : '⏸︎';
+      }
+      requestAnimationFrame(actualitza);
+    })();
+
+    // ---- RA: el botó Comença amaga la portada i engega càmera + detector
+    const escena = document.querySelector('a-scene');
+    const mostra = text => { $('estat').textContent = text; $('estat').hidden = false; };
+    const BUSCA = 'Enfoca la figura d\'un exercici';
+    $('comenca').onclick = () => {
+      $('inici').hidden = true; $('surt').hidden = false;
       mostra('Carregant…');
       const engega = () => escena.systems['mindar-image-system'].start();
       escena.renderStarted ? engega() : escena.addEventListener('renderstart', engega, { once: true });
     };
+    $('surt').onclick = () => location.reload();   // tornar a la portada = recarregar (apaga la càmera)
 
-    // Missatges: a punt (amb la resolució real de la càmera), errors, i exercici trobat/perdut
+    // Missatges de la RA: a punt (amb la resolució de la càmera), errors i exercici trobat/perdut
     escena.addEventListener('arReady', () => {
       const v = document.querySelector('video');
       mostra(`${BUSCA} · càmera ${v.videoWidth}×${v.videoHeight}`);
@@ -97,7 +179,7 @@
     escena.addEventListener('arError', () => mostra('No s\'ha pogut obrir la càmera'));
     window.addEventListener('unhandledrejection', e => mostra('Error: ' + (e.reason?.message || e.reason)));
     document.querySelectorAll('[mindar-image-target]').forEach((el, i) => {
-      el.addEventListener('targetFound', () => mostra(NOMS[i]));
+      el.addEventListener('targetFound', () => mostra(`Exercici ${i + 1} · ${NOMS[i]}`));
       el.addEventListener('targetLost', () => mostra(BUSCA));
     });
   </script>
